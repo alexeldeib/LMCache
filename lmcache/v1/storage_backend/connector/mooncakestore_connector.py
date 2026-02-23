@@ -429,13 +429,13 @@ class MooncakestoreConnector(RemoteConnector):
 
     async def get(self, key: CacheEngineKey) -> Optional[MemoryObj]:
         """
-        Single get method - NOT SUPPORTED.
-        Use batched_get instead for all operations.
+        Single get delegated to batched_get.
+        Required for batched_get_non_blocking (used by async loading path).
         """
-        logger.error("Single get operation is not supported. Use batched_get instead.")
-        raise NotImplementedError(
-            "Single get is not supported. Use batched_get([key]) instead."
-        )
+        results = await self.batched_get([key])
+        if results and results[0] is not None:
+            return results[0]
+        return None
 
     def _process_buffer_with_metadata(self, buffer: bytes) -> Optional[MemoryObj]:
         """

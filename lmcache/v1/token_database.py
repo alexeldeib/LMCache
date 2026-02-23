@@ -236,7 +236,9 @@ class TokenDatabase(metaclass=abc.ABCMeta):
         # Ignore extra keys for now
         # Extra keys are for multi-modal inputs and
         # request specific metadata (e.g., LoRA ID).
-        return self.hash_func((prefix_hash, tokens_tuple, extra_keys))
+        # Use a deterministic sentinel (0) instead of None to ensure
+        # hash consistency across processes (hash(None) == id(None) in CPython).
+        return self.hash_func((prefix_hash, tokens_tuple, extra_keys or 0))
 
 
 class ChunkedTokenDatabase(TokenDatabase):
