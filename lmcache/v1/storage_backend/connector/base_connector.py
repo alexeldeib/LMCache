@@ -271,11 +271,15 @@ class RemoteConnector(metaclass=abc.ABCMeta):
         Returns:
             Number of consecutive keys that exist, starting from the first key
         """
-        tasks = [self.exists(key) for key in keys]
-        results = await asyncio.gather(*tasks)
-        if False in results:
-            return results.index(False)
-        return len(results)
+        # Serialize exists checks — some connectors (e.g., InfiniStore) use a
+        # single TCP socket per connection, so parallel exists calls via
+        # asyncio.gather + run_in_executor cause protocol corruption.
+        count = 0
+        for key in keys:
+            if not await self.exists(key):
+                break
+            count += 1
+        return count
 
     def support_batched_get_non_blocking(self) -> bool:
         return True
